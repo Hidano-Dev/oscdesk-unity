@@ -8,7 +8,7 @@ namespace OscDesk.Receiver
     /// <summary>同期 1 回分の記録。<see cref="OscSyncTracker"/> の Began / Ended で渡す。</summary>
     public sealed class OscSyncSession
     {
-        /// <summary>始まりの合図の第 1 引数の文字列(例 "auto" / "manual")。無ければ空。</summary>
+        /// <summary>始まりの合図の第 1 引数の文字列("boot" / "manual")。無ければ空。</summary>
         public string Reason { get; }
 
         /// <summary>始まりの合図を受けた時刻(Tracker に渡した時計の秒)。</summary>
@@ -33,15 +33,15 @@ namespace OscDesk.Receiver
     /// <summary>
     /// 同期の合図を受けて、保持値の一連の受信の始まりと終わりを知らせる。受信側(フォークのアプリ)が生成物を作り直すなどの
     /// 処理を書く場所で、作り直しそのものは受け口は行わない(D-166)。
-    /// 合図のアドレス(<see cref="BeginAddress"/> / <see cref="EndAddress"/>)は仮置きで、oscdesk 側の HID-487 で確定する。
+    /// 合図のアドレスは oscdesk の docs/UNITY_PROTOCOL.md §3「同期の合図」(<see cref="BeginAddress"/> / <see cref="EndAddress"/>)。
     /// 引数は省いてよく、始まりの第 1 引数が文字列なら <see cref="OscSyncSession.Reason"/> に入れる。
     /// </summary>
     public sealed class OscSyncTracker
     {
-        /// <summary>同期の始まりの合図(仮置き。HID-487 で確定)。</summary>
+        /// <summary>同期の始まりの合図。</summary>
         public const string BeginAddress = "/sys/sync/begin";
 
-        /// <summary>同期の終わりの合図(仮置き。HID-487 で確定)。</summary>
+        /// <summary>同期の終わりの合図。</summary>
         public const string EndAddress = "/sys/sync/end";
 
         /// <summary>終わりの合図が届かないときに閉じるまでの秒数の既定(UDP なので終わりが落ちることがある)。</summary>

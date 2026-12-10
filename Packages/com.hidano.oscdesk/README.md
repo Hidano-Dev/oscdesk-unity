@@ -37,7 +37,7 @@ Unity 6000.0 以降。`Packages/manifest.json` に npmjs のスコープ付き�
 
 | フォルダ | アセンブリ(asmdef) | 中身 |
 |---|---|---|
-| `Runtime/Core/` | `OscDesk.Receiver`(`noEngineReferences: true`) | `UnityEngine` に依存しない純粋 C#。OSC のコーデック(`OscCodec`)、UDP(`OscUdpTransport`)、振り分け(`OscRouter`・`OscDispatcher`・アドレスのパターン `OscAddressPattern`)、接続確認とエコー(`OscLink`)、対応表の検査(`OscBindingAudit`)、定義 JSON の読み取り(`OscDefinitionReader`)、`OscRecord`、トリガ待ちのアプリで再送を適用する窓(`OscResendWindow`)、OSCQuery(名前空間 `OscQueryTree`・HTTP と WebSocket `OscHttp` / `OscWebSocket`・mDNS `OscMdns`・サーバー `OscQueryServer`)、起動ごとの ID `OscBootId`、同期の合図 `OscSyncTracker`、レコードの帳簿(`OscKeyedBook<T>` / `OscUiRowBook<T>`)と読み取りの補助(`OscRecordReader`)、受け手の登録簿(`OscRegistry`・`OscOperation`・`OscAddressNames`)など |
+| `Runtime/Core/` | `OscDesk.Receiver`(`noEngineReferences: true`) | `UnityEngine` に依存しない純粋 C#。OSC のコーデック(`OscCodec`)、UDP(`OscUdpTransport`)、振り分け(`OscRouter`・`OscDispatcher`・アドレスのパターン `OscAddressPattern`)、接続確認とエコー(`OscLink`)、対応表の検査(`OscBindingAudit`)、定義 JSON の読み取り(`OscDefinitionReader`)、`OscRecord`、OSCQuery(名前空間 `OscQueryTree`・HTTP と WebSocket `OscHttp` / `OscWebSocket`・mDNS `OscMdns`・サーバー `OscQueryServer`)、起動ごとの ID `OscBootId`、同期の合図 `OscSyncTracker`、レコードの帳簿(`OscKeyedBook<T>` / `OscUiRowBook<T>`)と読み取りの補助(`OscRecordReader`)、受け手の登録簿(`OscRegistry`・`OscOperation`・`OscAddressNames`)など |
 | `Runtime/` | `OscDesk.Receiver.Runtime` | MonoBehaviour。`OscReceiver`(中核を Unity のフレームと UnityEvent につなぐ)、受け手の基底 `OscTarget` と生成担当 `OscSpawner` |
 | `Editor/` | `OscDesk.Receiver.Editor`(Editor のみ) | インスペクタ拡張 `OscReceiverEditor` / `OscTargetEditor`、重複した対象名の付け直し `OscTargetNameDeduplicator`、`[OscAddress]` の宣言からの配線 `OscReceiverWiring` |
 | `Tests/Editor/` | `OscDesk.Receiver.Tests`(Editor のみ、`UNITY_INCLUDE_TESTS`) | EditMode テスト。OSC のバイト列の見本 `osc-binary-samples.json`(oscdesk リポジトリの `protocol/` の写し)を同梱 |
@@ -66,11 +66,11 @@ Unity 6000.0 以降。`Packages/manifest.json` に npmjs のスコープ付き�
 OscDesk が保持値を送り直すとき(自動の再送・手動の同期)、受信側で生成物を作り直すなどの処理が要ることがあります。受け口は作り直しを行わず、同期の始まりと終わりを知らせる口だけを持ちます。
 
 - `OscReceiver.onSyncBegan` / `onSyncEnded`(UnityEvent)と、C# の `SyncBegan` / `SyncEnded`(`OscSyncSession`。`Reason`・`Messages`(始まりから終わりまでに受けた値の数)・`Completed`)
-- 合図のアドレスは **仮置き** の `/sys/sync/begin`(引数は省略可。第 1 引数が文字列なら `Reason`)と `/sys/sync/end` です。oscdesk 側の HID-487 で確定します
-- 終わりの合図が `SyncTimeoutSeconds`(既定 10 秒。最後の受信から数える)のうちに来なければ、未完了(`Completed` が false)として閉じます
-## トリガ待ちのアプリでの再送
+- 合図のアドレスは `/sys/sync/begin`(第 1 引数の文字列 `boot` / `manual` が `Reason` に入る。省いてもよい)と `/sys/sync/end` です(oscdesk の `docs/UNITY_PROTOCOL.md` §3「同期の合図」)
+- 終わりの合図が `SyncTimeoutSeconds`(既定 10 秒。始まりか最後の値の受信から数え、`/sys/ping` は数えない)のうちに来なければ、未完了(`Completed` が false)として閉じます
+## トリガ待ちのアプリでの同期
 
-値を受けた時点では保持だけして、適用をトリガ(Update ボタンなど)まで待つアプリでは、OscDesk のブリッジが Unity の再起動・再接続で送り直す保持値にトリガが伴いません。`OscResendWindow` は、再送が起きる契機(Play 開始と、受信の途絶からの再開)にだけ窓を開き、窓の中で届いた値をトリガを待たずに適用してよいかを知らせます。`OscReceiver.HasReceived` / `LastReceivedRealtime` を毎フレーム渡す使い方・既定値の根拠・既知の限界は、`docs/UNITY_PROTOCOL.md` §5「トリガ待ちのアプリでの再送の扱い」を参照してください。
+値を受けた時点では保持だけして、適用をトリガ(Update ボタンなど)まで待つアプリでは、OscDesk が同期で送る保持値にトリガが伴いません。`onSyncBegan` から `onSyncEnded` の間に届いた値を同期の値として覚え、`onSyncEnded` でトリガを待たずに適用してください。例は oscdesk の `docs/UNITY_PROTOCOL.md`「トリガ待ちのアプリでの同期の扱い」にあります。以前あった、受信の途絶から再送を推測する窓 `OscResendWindow` は撤去しました(oscdesk の DESIGN.md D-182)。
 
 ## 関数の登録を宣言する(`[OscAddress]`)
 

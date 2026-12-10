@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace OscDesk.Receiver.Tests
 {
-    // 同期の合図(仮置きの /sys/sync/begin・end。HID-487 で確定)から始まりと終わりを知らせる(HID-490・D-166)
+    // 同期の合図(/sys/sync/begin・end)から始まりと終わりを知らせる(HID-490・D-166)
     public sealed class OscSyncTrackerTests
     {
         [Test]
@@ -17,7 +17,7 @@ namespace OscDesk.Receiver.Tests
 
             Assert.That(tracker.TryHandle("/mix/level", new object[] { 1f }, 0), Is.False);
             tracker.NoteMessage(0); // 同期の外は数えない
-            Assert.That(tracker.TryHandle(OscSyncTracker.BeginAddress, new object[] { "auto" }, 1), Is.True);
+            Assert.That(tracker.TryHandle(OscSyncTracker.BeginAddress, new object[] { "boot" }, 1), Is.True);
             Assert.That(tracker.InSync, Is.True);
             tracker.NoteMessage(1.1);
             tracker.NoteMessage(1.2);
@@ -26,7 +26,7 @@ namespace OscDesk.Receiver.Tests
             Assert.That(began.Count, Is.EqualTo(1));
             Assert.That(ended.Count, Is.EqualTo(1));
             Assert.That(ended[0], Is.SameAs(began[0]));
-            Assert.That(ended[0].Reason, Is.EqualTo("auto"));
+            Assert.That(ended[0].Reason, Is.EqualTo("boot"));
             Assert.That(ended[0].Messages, Is.EqualTo(2));
             Assert.That(ended[0].Completed, Is.True);
             Assert.That(ended[0].EndedAt, Is.EqualTo(1.5));
@@ -60,11 +60,11 @@ namespace OscDesk.Receiver.Tests
             Assert.That(ended[0].Completed, Is.False);
 
             tracker.TryHandle(OscSyncTracker.BeginAddress, new object[] { "manual" }, 10);
-            tracker.TryHandle(OscSyncTracker.BeginAddress, new object[] { "auto" }, 11);
+            tracker.TryHandle(OscSyncTracker.BeginAddress, new object[] { "boot" }, 11);
             Assert.That(ended.Count, Is.EqualTo(2));
             Assert.That(ended[1].Reason, Is.EqualTo("manual"));
             Assert.That(ended[1].Completed, Is.False);
-            Assert.That(tracker.Active.Reason, Is.EqualTo("auto"));
+            Assert.That(tracker.Active.Reason, Is.EqualTo("boot"));
 
             tracker.Abort(12);
             Assert.That(ended.Count, Is.EqualTo(3));

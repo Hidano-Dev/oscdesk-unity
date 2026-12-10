@@ -126,10 +126,10 @@ namespace OscDesk.Receiver
         [SerializeField] private string oscQueryName = string.Empty;
 
         [Tooltip("同期(OscDesk の自動の再送・手動の同期)の始まりの合図を受けたときに呼ぶ。生成物の作り直しなど、"
-            + "保持値の一連の受信の前に要る処理を書く場所。合図のアドレスは仮置き(/sys/sync/begin。oscdesk 側 HID-487 で確定)。")]
+            + "保持値の一連の受信の前に要る処理を書く場所(合図は /sys/sync/begin)。")]
         public UnityEvent onSyncBegan = new UnityEvent();
 
-        [Tooltip("同期の終わりの合図(仮置き /sys/sync/end)を受けたか、合図が途絶えて時間切れになったときに呼ぶ。"
+        [Tooltip("同期の終わりの合図(/sys/sync/end)を受けたか、合図が途絶えて時間切れになったときに呼ぶ。"
             + "完了したか・受けた数は C# の SyncEnded イベントの OscSyncSession で分かる。")]
         public UnityEvent onSyncEnded = new UnityEvent();
 
@@ -325,7 +325,7 @@ namespace OscDesk.Receiver
 
         /// <summary>
         /// 同期(自動の再送・手動の同期)が始まった。生成物の作り直しなど、受信側の処理を書く場所(D-166。作り直しは受け口は行わない)。
-        /// メインスレッドで、始まりの合図を受けたフレームに呼ぶ。合図のアドレスは仮置き(<see cref="OscSyncTracker.BeginAddress"/>。HID-487 で確定)。
+        /// メインスレッドで、始まりの合図を受けたフレームに呼ぶ。合図のアドレスは <see cref="OscSyncTracker.BeginAddress"/>。
         /// </summary>
         public event Action<OscSyncSession> SyncBegan;
 
@@ -870,7 +870,7 @@ namespace OscDesk.Receiver
                     Send(replyAddress, replyArgs);
                 }
 
-                // 同期の合図(仮置きの /sys/sync/begin・end。HID-487 で確定)。始まり・終わりのイベントはこの場で呼ぶ
+                // 同期の合図(/sys/sync/begin・end)。始まり・終わりのイベントはこの場で呼ぶ
                 sync.TryHandle(message.Address, values, Time.realtimeSinceStartup);
                 return; // ping・stats・同期の合図以外の /sys/* は計数のみ。応答しない
             }

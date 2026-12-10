@@ -335,7 +335,7 @@ namespace OscDesk.Receiver.Tests
         public void Link_swallows_sync_signals_as_system_messages()
         {
             var link = new OscLink();
-            Assert.That(link.TryHandleSystem(OscSyncTracker.BeginAddress, new object[] { "auto" }, 0, DateTime.UtcNow, out var address, out _), Is.True);
+            Assert.That(link.TryHandleSystem(OscSyncTracker.BeginAddress, new object[] { "boot" }, 0, DateTime.UtcNow, out var address, out _), Is.True);
             Assert.That(address, Is.Null);
             Assert.That(link.TryHandleSystem(OscSyncTracker.EndAddress, new object[0], 0, DateTime.UtcNow, out address, out _), Is.True);
             Assert.That(address, Is.Null);
