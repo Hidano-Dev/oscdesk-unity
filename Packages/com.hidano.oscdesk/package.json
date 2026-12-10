@@ -4,14 +4,15 @@
   "displayName": "OscDesk Receiver",
   "description": "OscDesk (LAN-only OSC control surface) receiver for Unity. Dispatches received OSC addresses to UnityEvents, answers /sys/ping with /sys/pong and echoes values back to the OscDesk bridge. Self-contained OSC 1.0 codec and UDP transport, no external dependencies. No authentication: use only on a trusted LAN.",
   "unity": "6000.0",
+  "license": "MIT",
   "author": {
     "name": "Hidano",
     "url": "https://github.com/Hidano-Dev"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Hidano-Dev/oscdesk.git",
-    "directory": "OscSurface/Packages/com.hidano.oscdesk"
+    "url": "https://github.com/Hidano-Dev/oscdesk-unity.git",
+    "directory": "Packages/com.hidano.oscdesk"
   },
   "keywords": [
     "osc",

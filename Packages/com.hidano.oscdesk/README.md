@@ -182,4 +182,4 @@ Package Manager の本パッケージの **Samples** から **Minimal Receiver**
 
 ## ライセンス
 
-未設定です(npmjs への公開前に決めます)。
+[MIT License](LICENSE.md)。
