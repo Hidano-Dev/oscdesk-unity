@@ -124,4 +124,4 @@ py -3 scripts/check_package.py --sync --upstream <oscdesk のクローン>   # �
 
 ## ライセンス
 
-まだ決めていません(`docs/UPM_PACKAGE.md`「初回だけ」)。
+[MIT License](LICENSE)。ブリッジと UI の [oscdesk](https://github.com/Hidano-Dev/oscdesk) と同じです(oscdesk の DESIGN.md D-180)。

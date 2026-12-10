@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- 追加: MIT ライセンス(`LICENSE.md`、`package.json` の `license`。oscdesk の DESIGN.md D-180、HID-562)。`package.json` の `repository` を oscdesk-unity に直した
 - 追加: OSCQuery のサーバー(DESIGN.md D-164、HID-490)。`OscReceiver` が Registry の登録を OSCQuery の名前空間として HTTP / WebSocket(`TcpListener` で自前。`PATH_ADDED` / `PATH_REMOVED` / `PATH_CHANGED`)で公開し、mDNS(`_oscjson._tcp`、5353 を `ReuseAddress` で共有)で告知する(`Serve Osc Query`・`Osc Query Port`・`Advertise Mdns`・`Osc Query Name`)。中核に `OscQueryTree`(名前空間の木と差分)・`OscQueryHostInfo`・`OscHttp` / `OscWebSocket` / `OscQueryCommand`・`OscMdns` / `OscMdnsService`・`OscQueryServer`・`OscQueryJson`
 - 追加: 起動ごとの ID `OscBootId`(Play の開始ごとに作り直す)。HOST_INFO の `X_OSCDESK_BOOT_ID` と `/sys/pong` の第 2 引数に載せる。**契約の変更**: `/sys/pong` は `,i seq` から `,is seq bootId` になった
 - 追加: 同期の合図の枠組み `OscSyncTracker` / `OscSyncSession` と、`OscReceiver` の `onSyncBegan` / `onSyncEnded`・`SyncBegan` / `SyncEnded`(DESIGN.md D-166)。合図のアドレスは仮置きの `/sys/sync/begin` / `/sys/sync/end`(oscdesk 側の HID-487 で確定)
