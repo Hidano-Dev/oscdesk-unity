@@ -9,7 +9,7 @@ namespace OscDesk.Receiver.Tests
 
         private static bool TryReadRow(OscRecord record, out (bool Active, string Kind, string Address, int Port) row, out string problem)
         {
-            var reader = new OscRecordReader(record, "row " + OscUiRowBook.Label(record) + " ");
+            var reader = new OscRecordReader(record, "row \"" + record.Key + "\" ");
             reader.TryBool("active", 0, out var active);
             reader.TryString("kind", 1, out var kind);
             reader.TryString("address", 2, out var address);

@@ -24,7 +24,7 @@ namespace OscDesk.Receiver.Tests
         {
             var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(SamplesAssetPath);
             Assert.That(asset, Is.Not.Null, SamplesAssetPath + " が読めません(パッケージ名か配置が変わった?)");
-            samples = (Dictionary<string, object>)OscDefinitionReader.ReadJson(asset.text);
+            samples = (Dictionary<string, object>)TestJson.Read(asset.text);
         }
 
         private static List<object> Section(string name)

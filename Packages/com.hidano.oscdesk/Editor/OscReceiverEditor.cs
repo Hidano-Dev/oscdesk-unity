@@ -1,4 +1,4 @@
-// OscReceiverEditor.cs — OscReceiver のインスペクタ。定義 JSON の読み込みと対応表の検査を足す。
+// OscReceiverEditor.cs — OscReceiver のインスペクタ。[OscAddress] からの配線と対応表の検査を足す。
 // エディタ表示のみの補助で、実行時の動作には関与しない。
 // 名前空間を OscDesk.Receiver.Editor にしないのは、基底クラス UnityEditor.Editor の名前が名前空間に隠されるため。
 using System.Collections.Generic;
@@ -10,78 +10,35 @@ namespace OscDesk.Receiver
     [CustomEditor(typeof(OscReceiver))]
     public sealed class OscReceiverEditor : Editor
     {
-        // 定義ファイルは OscReceiver.definitionFile に保存する。読み取り結果はそこから再構築できるキャッシュ
-        private TextAsset loadedAsset;
-        private List<OscDefinitionParameter> parameters;
-        private List<OscDefinitionRecord> records;
-        private string readError;
-
         public override void OnInspectorGUI()
         {
             var receiver = (OscReceiver)target;
 
             EditorGUILayout.HelpBox(
                 "受信したアドレスと完全一致する行の UnityEvent を呼びます。値は同じアドレスへエコーバックされ、"
-                + "OscDesk の画面に反映されます。定義 JSON(OscDesk のサーフェス定義)を読み込むと、"
-                + "アドレスの一覧から行を作れ、定義にないアドレスや未設定の行を警告します。"
-                + "スクリプトの関数に [OscAddress(\"/アドレス\")] を付けておくと、「定義から配線」で行のイベントに登録できます。",
+                + "OscDesk の画面に反映されます。行は OSCQuery の名前空間として公開され、OscDesk のパレットから置けます。"
+                + "スクリプトの関数に [OscAddress(\"/アドレス\")] を付けておくと、「[OscAddress] から行を追加して配線」で"
+                + "行を作り、そのイベントに登録できます。",
                 MessageType.Info);
 
             DrawLegacyTransport(receiver);
             DrawDefaultInspector();
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("定義 JSON", EditorStyles.boldLabel);
-            EditorGUI.BeginChangeCheck();
-            var selected = (TextAsset)EditorGUILayout.ObjectField("定義ファイル(.json)", receiver.definitionFile, typeof(TextAsset), false);
-            if (EditorGUI.EndChangeCheck())
+            if (GUILayout.Button(new GUIContent("[OscAddress] から行を追加して配線",
+                "この GameObject とその子のスクリプトの [OscAddress] を付けた関数について、行の無いアドレスの行を引数の型で足し、"
+                + "宣言したアドレスの行のイベントへ関数を登録します。手で登録した関数と、宣言の無い行は消しません。")))
             {
-                Undo.RecordObject(receiver, "Set OSC definition file");
-                receiver.definitionFile = selected;
-                EditorUtility.SetDirty(receiver);
-            }
-
-            // 選択の変更・再コンパイル・Unity 再起動のいずれの後でも、保存済みの参照から読み直す
-            if (loadedAsset != receiver.definitionFile || (parameters == null && readError == null && receiver.definitionFile != null))
-            {
-                Load(receiver.definitionFile);
-            }
-
-            if (readError != null)
-            {
-                EditorGUILayout.HelpBox(readError, MessageType.Error);
-            }
-
-            using (new EditorGUI.DisabledScope(parameters == null))
-            {
-                if (GUILayout.Button("定義にあって行が無いアドレスの行を追加"))
-                {
-                    lastReport = null;
-                    OscReceiverWiring.AddMissingRows(receiver, OscDefinitionRows.ExpectedBindings(parameters, records), null);
-                }
-
-                if (GUILayout.Button("Record の行のフィールド id を定義に合わせる"))
-                {
-                    lastReport = null;
-                    // Row Ids も揃えるのは、HID-323 以前に作った UI 管理のレコードの行をこのボタン 1 つで新しい形に移せるようにするため
-                    OscReceiverWiring.SyncRecordRows(receiver, OscDefinitionRows.ExpectedBindings(parameters, records), null);
-                }
-
-                if (GUILayout.Button(new GUIContent("定義から配線([OscAddress] の関数を登録)",
-                    "行の追加と Record の行の揃えに続けて、この GameObject とその子のスクリプトの [OscAddress] を付けた関数を、"
-                    + "宣言したアドレスの行のイベントへ登録します。手で登録した関数は消しません。")))
-                {
-                    lastReport = OscReceiverWiring.WireFromDefinition(receiver, OscReceiverWiring.FindTargets(receiver), parameters, records);
-                    lastReport.LogToConsole(receiver);
-                }
+                lastReport = OscReceiverWiring.WireFromDeclarations(receiver, OscReceiverWiring.FindTargets(receiver));
+                lastReport.LogToConsole(receiver);
             }
 
             DrawReport();
             DrawWarnings(receiver);
         }
 
-        // 直前の「定義から配線」の結果。押した後に何が変わり何が残ったかをその場で見せる(Console にも出す)。
-        // 取り消し・やり直しや他のボタンで対応表が変わったら、古い結果を見せ続けないよう消す
+        // 直前の「[OscAddress] から行を追加して配線」の結果。押した後に何が変わり何が残ったかをその場で見せる(Console にも出す)。
+        // 取り消し・やり直しで対応表が変わったら、古い結果を見せ続けないよう消す
         private OscWiringReport lastReport;
 
         private void OnEnable()
@@ -108,8 +65,8 @@ namespace OscDesk.Receiver
             }
 
             EditorGUILayout.HelpBox(lastReport.Changes.Count == 0
-                    ? "定義から配線: 変更はありません。"
-                    : "定義から配線: " + lastReport.Changes.Count + " 件の変更\n" + string.Join("\n", lastReport.Changes),
+                    ? "[OscAddress] から配線: 変更はありません。"
+                    : "[OscAddress] から配線: " + lastReport.Changes.Count + " 件の変更\n" + string.Join("\n", lastReport.Changes),
                 MessageType.Info);
             foreach (var warning in lastReport.Warnings)
             {
@@ -205,29 +162,6 @@ namespace OscDesk.Receiver
             GUIUtility.ExitGUI(); // 外したコンポーネントの描画を続けない
         }
 
-        private void Load(TextAsset asset)
-        {
-            loadedAsset = asset;
-            parameters = null;
-            records = null;
-            readError = null;
-            lastReport = null; // 別の定義の結果を残さない
-            if (asset == null)
-            {
-                return;
-            }
-
-            if (OscDefinitionReader.TryRead(asset.text, out var readParameters, out var readRecords, out var error))
-            {
-                parameters = readParameters;
-                records = readRecords;
-            }
-            else
-            {
-                readError = error;
-            }
-        }
-
         private void DrawWarnings(OscReceiver receiver)
         {
             var rows = new List<OscBindingRow>(receiver.bindings.Count);
@@ -236,8 +170,7 @@ namespace OscDesk.Receiver
                 rows.Add(binding.ToRow());
             }
 
-            var expected = parameters != null ? OscDefinitionRows.ExpectedBindings(parameters, records) : null;
-            foreach (var warning in OscBindingAudit.AuditWithDefinition(expected, rows))
+            foreach (var warning in OscBindingAudit.Audit(rows))
             {
                 EditorGUILayout.HelpBox(warning.Message, MessageType.Warning);
             }

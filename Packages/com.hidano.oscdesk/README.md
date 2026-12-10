@@ -4,7 +4,7 @@ OscDesk(LAN 内のブラウザ・スマートフォンから Unity を操作す�
 
 > **セキュリティ前提**: この経路に認証・暗号化はありません。信頼できる LAN 内でだけ使い、インターネットや信頼できないネットワークへ公開しないでください。
 
-契約(アドレス・エコー・ping/pong・型)の正典は oscdesk リポジトリの [`docs/UNITY_PROTOCOL.md`](https://github.com/Hidano-Dev/oscdesk/blob/main/docs/UNITY_PROTOCOL.md) です。使い方(対応表の作り方・Record / Strings の行・定義 JSON の取り込み)は同文書の §5「汎用レシーバ」を参照してください。
+契約(アドレス・エコー・ping/pong・型)の正典は oscdesk リポジトリの [`docs/UNITY_PROTOCOL.md`](https://github.com/Hidano-Dev/oscdesk/blob/main/docs/UNITY_PROTOCOL.md) です。使い方(対応表の作り方・Record / Strings の行)は同文書の §5「汎用レシーバ」を参照してください。
 
 ## 導入
 
@@ -37,13 +37,13 @@ Unity 6000.0 以降。`Packages/manifest.json` に npmjs のスコープ付き�
 
 | フォルダ | アセンブリ(asmdef) | 中身 |
 |---|---|---|
-| `Runtime/Core/` | `OscDesk.Receiver`(`noEngineReferences: true`) | `UnityEngine` に依存しない純粋 C#。OSC のコーデック(`OscCodec`)、UDP(`OscUdpTransport`)、振り分け(`OscRouter`・`OscDispatcher`・アドレスのパターン `OscAddressPattern`)、接続確認とエコー(`OscLink`)、対応表の検査(`OscBindingAudit`)、定義 JSON の読み取り(`OscDefinitionReader`)、`OscRecord`、OSCQuery(名前空間 `OscQueryTree`・HTTP と WebSocket `OscHttp` / `OscWebSocket`・mDNS `OscMdns`・サーバー `OscQueryServer`)、起動ごとの ID `OscBootId`、同期の合図 `OscSyncTracker`、レコードの帳簿(`OscKeyedBook<T>` / `OscUiRowBook<T>`)と読み取りの補助(`OscRecordReader`)、受け手の登録簿(`OscRegistry`・`OscOperation`・`OscAddressNames`)など |
+| `Runtime/Core/` | `OscDesk.Receiver`(`noEngineReferences: true`) | `UnityEngine` に依存しない純粋 C#。OSC のコーデック(`OscCodec`)、UDP(`OscUdpTransport`)、振り分け(`OscRouter`・`OscDispatcher`・アドレスのパターン `OscAddressPattern`)、接続確認とエコー(`OscLink`)、対応表の検査(`OscBindingAudit`)、`OscRecord`、OSCQuery(名前空間 `OscQueryTree`・HTTP と WebSocket `OscHttp` / `OscWebSocket`・mDNS `OscMdns`・サーバー `OscQueryServer`)、起動ごとの ID `OscBootId`、同期の合図 `OscSyncTracker`、レコードの帳簿(`OscKeyedBook<T>`)と読み取りの補助(`OscRecordReader`)、受け手の登録簿(`OscRegistry`・`OscOperation`・`OscAddressNames`)など |
 | `Runtime/` | `OscDesk.Receiver.Runtime` | MonoBehaviour。`OscReceiver`(中核を Unity のフレームと UnityEvent につなぐ)、受け手の基底 `OscTarget` と生成担当 `OscSpawner` |
 | `Editor/` | `OscDesk.Receiver.Editor`(Editor のみ) | インスペクタ拡張 `OscReceiverEditor` / `OscTargetEditor`、重複した対象名の付け直し `OscTargetNameDeduplicator`、`[OscAddress]` の宣言からの配線 `OscReceiverWiring` |
 | `Tests/Editor/` | `OscDesk.Receiver.Tests`(Editor のみ、`UNITY_INCLUDE_TESTS`) | EditMode テスト。OSC のバイト列の見本 `osc-binary-samples.json`(oscdesk リポジトリの `protocol/` の写し)を同梱 |
 | `Tests/PlayMode/` | `OscDesk.Receiver.PlayModeTests`(テストのアセンブリ、`UNITY_INCLUDE_TESTS`) | PlayMode テスト(`OscTarget` の有効化・無効化・破棄と `OscSpawner`) |
 | `Tests/Runtime/` | `OscDesk.Receiver.Tests.Fixtures`(テストのアセンブリ、`UNITY_INCLUDE_TESTS`) | EditMode テストが GameObject に付ける受け側の MonoBehaviour(Editor のアセンブリの MonoBehaviour は付けられないため) |
-| `Samples~/MinimalReceiver/` | なし(取り込むと `Assets/` の既定のアセンブリに入る) | 最小の受け口シーンと、それに合うサーフェス定義 |
+| `Samples~/MinimalReceiver/` | なし(取り込むと `Assets/` の既定のアセンブリに入る) | 最小の受け口シーン |
 
 - 型はすべて名前空間 `OscDesk.Receiver` にあります(`using OscDesk.Receiver;`)
 - 機能を足すときは、Unity に依存しない処理を `Runtime/Core/`(`OscDesk.Receiver`)に、MonoBehaviour を `Runtime/`(`OscDesk.Receiver.Runtime`)に、エディタだけの補助を `Editor/` に置きます。`Core` は `UnityEngine` を参照できないので、Unity の型が要る処理を `Core` に入れないでください
@@ -68,6 +68,7 @@ OscDesk が保持値を送り直すとき(自動の再送・手動の同期)、�
 - `OscReceiver.onSyncBegan` / `onSyncEnded`(UnityEvent)と、C# の `SyncBegan` / `SyncEnded`(`OscSyncSession`。`Reason`・`Messages`(始まりから終わりまでに受けた値の数)・`Completed`)
 - 合図のアドレスは `/sys/sync/begin`(第 1 引数の文字列 `boot` / `manual` が `Reason` に入る。省いてもよい)と `/sys/sync/end` です(oscdesk の `docs/UNITY_PROTOCOL.md` §3「同期の合図」)
 - 終わりの合図が `SyncTimeoutSeconds`(既定 10 秒。始まりか最後の値の受信から数え、`/sys/ping` は数えない)のうちに来なければ、未完了(`Completed` が false)として閉じます
+
 ## トリガ待ちのアプリでの同期
 
 値を受けた時点では保持だけして、適用をトリガ(Update ボタンなど)まで待つアプリでは、OscDesk が同期で送る保持値にトリガが伴いません。`onSyncBegan` から `onSyncEnded` の間に届いた値を同期の値として覚え、`onSyncEnded` でトリガを待たずに適用してください。例は oscdesk の `docs/UNITY_PROTOCOL.md`「トリガ待ちのアプリでの同期の扱い」にあります。以前あった、受信の途絶から再送を推測する窓 `OscResendWindow` は撤去しました(oscdesk の DESIGN.md D-182)。
@@ -88,20 +89,20 @@ public sealed class AppHost : MonoBehaviour
     [OscAddress("/app/member/values")]   // Record の行
     public void ReceiveMember(OscRecord record) { }
 
-    [OscAddress("/app/device/keys")]     // Strings の行(UI で管理する行の ID の一覧)
-    public void ReceiveDeviceKeys(string[] ids) { }
+    [OscAddress("/app/device/keys")]     // Strings の行(パッドの表の行の一覧など)
+    public void ReceiveDeviceKeys(string[] keys) { }
 
-    [OscAddress("/app/segments/request")] // Trigger の行。1 つの関数に複数のアドレスを宣言できる
-    [OscAddress("/app/lipdevices/request")]
-    public void SendOptionLists() { }
+    [OscAddress("/app/scene/next")]      // Trigger の行。1 つの関数に複数のアドレスを宣言できる
+    [OscAddress("/app/scene/skip")]
+    public void NextScene() { }
 }
 ```
 
-このスクリプトを `OscReceiver` と同じ GameObject(かその子)に付け、インスペクタで定義ファイルを設定して **定義から配線([OscAddress] の関数を登録)** を押すと、足りない行を足したうえで、宣言したアドレスの行のうち型が引数と合う行のイベントへ永続リスナーとして登録します。何度押しても同じ関数は足さず、手で登録した関数は消しません。結果(変更と警告)はインスペクタと Console に出ます。
+このスクリプトを `OscReceiver` と同じ GameObject(かその子)に付け、インスペクタで **[OscAddress] から行を追加して配線** を押すと、行の無いアドレスの行を引数の型で足したうえで、宣言したアドレスの行のうち型が引数と合う行のイベントへ永続リスナーとして登録します。足した行は OSCQuery の名前空間に載るので、OscDesk のパレットから置けます。何度押しても同じ関数は足さず、手で登録した関数は消しません。結果(変更と警告)はインスペクタと Console に出ます。
 
 - 引数と行の型: 無し = Trigger、`int` = Int、`float` = Float、`string` = String、`bool` = Bool、`OscRecord` = Record、`string[]` = Strings。関数は public のインスタンスメソッドで、戻り値は void
-- 型が合わない・行が無い・定義にない宣言と、宣言も関数も無い行は警告になり、登録しません
-- エディタのスクリプトから配線するときは `OscReceiverWiring.WireFromDefinition(receiver, targets, parameters, records)` を呼びます。行を自分で整えてから登録だけを行うなら `OscReceiverWiring.WireListeners(receiver, targets, expected)` です。どちらも `OscWiringReport`(`Changes` / `Warnings`)を返します
+- 型が合わない宣言(同じアドレスに別の型の行が既にある)・登録できない形の宣言と、宣言も関数も無い行は警告になり、登録しません。Record の行はフィールド id を空・Record Row Ids をオフで足すので、id で取り出すなら行の `Record Fields` を設定します
+- エディタのスクリプトから配線するときは `OscReceiverWiring.WireFromDeclarations(receiver, targets)` を呼びます。行を自分で整えてから登録だけを行うなら `OscReceiverWiring.WireListeners(receiver, targets)` です。どちらも `OscWiringReport`(`Changes` / `Warnings`)を返します
 - 宣言を消しても、前に登録したリスナーは外しません(インスペクタで Missing と出たら手で外します)
 
 ## 実行時に受け手を登録する(`OscTarget` / `OscSpawner`)
@@ -152,9 +153,8 @@ protected override void DeclareOperations(OscOperationList operations)
 Package Manager の本パッケージの **Samples** から **Minimal Receiver** を Import すると、`Assets/Samples/` に次が入ります。
 
 - `MinimalReceiver.unity` — `OscReceiver`(待受 7090、返信先 `127.0.0.1:7091`)と、受けた値を Console に出す `MinimalReceiverLogger` を置いたシーン。`/sample/value`(Float)と `/sample/hello`(Trigger)の行を登録済み
-- `MinimalReceiver.surface.json` — このシーンに合う OscDesk のサーフェス定義。OscDesk の画面で読み込むと、スライダー(`/sample/value`)とボタン(`/sample/hello`)が出る
 
-シーンを再生して OscDesk(ブリッジと UI)を既定の設定で起動すると、到達性が「接続中」になり、スライダーやボタンの操作が Console に出ます。
+シーンを再生して OscDesk(ブリッジと UI)を既定の設定で起動すると、到達性が「接続中」になり、OSCQuery のパレットに `/sample/value`(Float)と `/sample/hello`(Trigger)が出ます。パッドに置いて操作すると、値やきっかけが Console に出ます。
 
 ## テストを利用側で走らせる
 

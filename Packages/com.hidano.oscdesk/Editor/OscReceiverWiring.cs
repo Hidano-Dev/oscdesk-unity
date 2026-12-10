@@ -1,4 +1,4 @@
-// OscReceiverWiring.cs — 定義の行と、利用側のメソッドに付けた [OscAddress] の宣言から、OscReceiver の永続リスナーを組む(D-100)。
+// OscReceiverWiring.cs — 利用側のメソッドに付けた [OscAddress] の宣言から、OscReceiver の行と永続リスナーを組む(D-100・D-184)。
 // 実行時の AddListener は A4 の警告になりインスペクタからも見えないので、UnityEventTools で永続リスナーとしてシーンに保存する。
 // 登録の仕組みは案件に依存しないので受け口に持ち、利用側は「どのアドレスをどのメソッドで受けるか」を属性で書くだけにする。
 using System;
@@ -41,7 +41,7 @@ namespace OscDesk.Receiver
     }
 
     /// <summary>
-    /// OscReceiver の対応表を定義に合わせ、[OscAddress] を付けたメソッドを行のイベントへ永続リスナーとして登録する。
+    /// [OscAddress] の宣言から OscReceiver の対応表に行を足し、宣言したメソッドを行のイベントへ永続リスナーとして登録する。
     /// 何度実行しても同じ結果になる(既にある行・同じ関数のリスナーは足さない)。手で登録したリスナーと、宣言の無い行は消さない。
     /// </summary>
     public static class OscReceiverWiring
@@ -53,54 +53,59 @@ namespace OscDesk.Receiver
         private static readonly Dictionary<Type, Declaration[]> DeclarationsByType = new Dictionary<Type, Declaration[]>();
 
         /// <summary>
-        /// 定義から配線する: 定義にあって行が無いアドレスの行を足し、既存の Record の行のフィールド id と Record Row Ids を定義に揃え、
-        /// targets の [OscAddress] のメソッドを定義にある行へ登録する。
-        /// 行の取捨を自分で行いたい利用側(旧方式の行を除くなど)は、AddMissingRows / SyncRecordRows を使わずに WireListeners だけを呼ぶ。
+        /// [OscAddress] から配線する: targets の宣言のうち登録できるもので、対応表に行の無いアドレスの行を足し(型はメソッドの引数から)、
+        /// 続けて WireListeners で宣言を行のイベントへ登録する。インスペクタの「[OscAddress] から行を追加して配線」と同じ。
         /// </summary>
-        public static OscWiringReport WireFromDefinition(OscReceiver receiver, IEnumerable<Object> targets,
-            IReadOnlyList<OscDefinitionParameter> parameters, IReadOnlyList<OscDefinitionRecord> records, OscWiringReport report = null)
+        public static OscWiringReport WireFromDeclarations(OscReceiver receiver, IEnumerable<Object> targets, OscWiringReport report = null)
         {
             if (receiver == null) throw new ArgumentNullException(nameof(receiver));
-            if (parameters == null) throw new ArgumentNullException(nameof(parameters));
             report = report ?? new OscWiringReport();
-            var expected = OscDefinitionRows.ExpectedBindings(parameters, records ?? Array.Empty<OscDefinitionRecord>());
+            var targetList = new List<Object>(targets ?? Array.Empty<Object>());
 
-            Undo.RecordObject(receiver, "Wire OSC bindings from definition");
-            AddMissingRows(receiver, expected, report);
-            SyncRecordRows(receiver, expected, report);
-            WireListeners(receiver, targets, expected, report);
+            Undo.RecordObject(receiver, "Wire OSC bindings from [OscAddress]");
+            AddDeclaredRows(receiver, targetList, report);
+            WireListeners(receiver, targetList, report);
             return report;
         }
 
-        /// <summary>定義にあって行が無いアドレスの行を足す(インスペクタの「定義にあって行が無いアドレスの行を追加」と同じ規則)。</summary>
-        public static void AddMissingRows(OscReceiver receiver, IReadOnlyList<OscExpectedBinding> expected, OscWiringReport report)
+        /// <summary>
+        /// targets の [OscAddress] の宣言のうち、アドレスが正しく登録できる形のものについて、対応表に同じアドレスの行が無ければ行を足す。
+        /// 型はメソッドの引数から決める(TryGetKind)。Record の行はフィールド id を空・Record Row Ids をオフで足す。
+        /// 同じアドレスの行が既にあれば(型が違っても)足さない。型の食い違いは WireListeners が警告する。リスナーは登録しない。
+        /// </summary>
+        public static void AddDeclaredRows(OscReceiver receiver, IEnumerable<Object> targets, OscWiringReport report)
         {
             if (receiver == null) throw new ArgumentNullException(nameof(receiver));
-            if (expected == null) throw new ArgumentNullException(nameof(expected));
-            Undo.RecordObject(receiver, "Add OSC bindings from definition");
+            Undo.RecordObject(receiver, "Add OSC bindings from [OscAddress]");
             var existing = new HashSet<string>(StringComparer.Ordinal);
             foreach (var binding in receiver.bindings)
             {
                 existing.Add(binding.address);
             }
 
+            var seenTargets = new HashSet<Object>();
             var added = 0;
-            foreach (var row in expected)
+            foreach (var target in targets ?? Array.Empty<Object>())
             {
-                if (!existing.Add(row.Address))
+                // 別のシーンの対象は WireListeners が警告して登録しないので、行も足さない
+                if (target == null || !seenTargets.Add(target)
+                    || (target is Component component && component.gameObject.scene != receiver.gameObject.scene))
                 {
                     continue;
                 }
 
-                receiver.bindings.Add(new OscReceiver.Binding
+                foreach (var declaration in DeclarationsOf(target.GetType()))
                 {
-                    address = row.Address,
-                    kind = row.Kind,
-                    recordFields = new List<string>(row.FieldIds),
-                    recordRowIds = row.Kind == OscBindingKind.Record && row.RecordRowIds
-                });
-                added++;
-                report?.Changes.Add("行を追加: " + row.Address + " (" + row.Kind + ")");
+                    if (!OscBindingAudit.IsValidAddress(declaration.Address) || !CanRegister(declaration.Method, out var kind, out _)
+                        || !existing.Add(declaration.Address))
+                    {
+                        continue;
+                    }
+
+                    receiver.bindings.Add(new OscReceiver.Binding { address = declaration.Address, kind = kind });
+                    added++;
+                    report?.Changes.Add("行を追加: " + declaration.Address + " (" + kind + ")");
+                }
             }
 
             if (added != 0)
@@ -110,66 +115,14 @@ namespace OscDesk.Receiver
         }
 
         /// <summary>
-        /// 既存の Record の行のフィールド id と Record Row Ids を定義に揃える(A6 / A7 の解消)。
-        /// インスペクタの「Record の行のフィールド id を定義に合わせる」と同じ。イベントの登録は触らない。
-        /// </summary>
-        public static void SyncRecordRows(OscReceiver receiver, IReadOnlyList<OscExpectedBinding> expected, OscWiringReport report)
-        {
-            if (receiver == null) throw new ArgumentNullException(nameof(receiver));
-            if (expected == null) throw new ArgumentNullException(nameof(expected));
-            Undo.RecordObject(receiver, "Sync OSC record fields from definition");
-            var recordsByAddress = OscDefinitionRows.RecordBindingsByAddress(expected);
-            var changed = false;
-            foreach (var binding in receiver.bindings)
-            {
-                if (binding.kind != OscBindingKind.Record || !recordsByAddress.TryGetValue(binding.address, out var row))
-                {
-                    continue;
-                }
-
-                if (!SameIds(binding.recordFields, row.FieldIds))
-                {
-                    binding.recordFields = new List<string>(row.FieldIds);
-                    changed = true;
-                    report?.Changes.Add("Record の行のフィールド id を定義に合わせた: " + row.Address
-                        + " (" + (row.FieldIds.Count == 0 ? "なし" : string.Join(", ", row.FieldIds)) + ")");
-                }
-
-                if (binding.recordRowIds != row.RecordRowIds)
-                {
-                    binding.recordRowIds = row.RecordRowIds;
-                    changed = true;
-                    report?.Changes.Add("Record の行の Record Row Ids を定義に合わせた: " + row.Address
-                        + " (" + (row.RecordRowIds ? "オン" : "オフ") + ")");
-                }
-            }
-
-            if (changed)
-            {
-                MarkChanged(receiver);
-            }
-        }
-
-        /// <summary>
         /// targets の [OscAddress] のメソッドを、宣言したアドレスの行のうち型が引数と合う行のイベントへ永続リスナーとして登録する。
-        /// expected を渡すと定義にあるアドレスの行だけを対象にし、定義にないアドレスの宣言は警告する(null なら対応表の行すべてが対象)。
-        /// 行が無い・型が合わない・メソッドの形が登録できない宣言と、宣言も登録済みの関数も無い行は警告する。行は足さない。
+        /// 行が無い・型が合わない・メソッドの形が登録できない宣言と、宣言も登録済みの関数も無い行は警告する。行は足さない
+        /// (行の取捨を自分で行いたい利用側はこれだけを呼ぶ)。
         /// </summary>
-        public static OscWiringReport WireListeners(OscReceiver receiver, IEnumerable<Object> targets,
-            IReadOnlyList<OscExpectedBinding> expected = null, OscWiringReport report = null)
+        public static OscWiringReport WireListeners(OscReceiver receiver, IEnumerable<Object> targets, OscWiringReport report = null)
         {
             if (receiver == null) throw new ArgumentNullException(nameof(receiver));
             report = report ?? new OscWiringReport();
-
-            HashSet<string> definitionAddresses = null;
-            if (expected != null)
-            {
-                definitionAddresses = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var row in expected)
-                {
-                    definitionAddresses.Add(row.Address);
-                }
-            }
 
             Undo.RecordObject(receiver, "Wire OSC listeners");
             var declaredAddresses = new HashSet<string>(StringComparer.Ordinal);
@@ -194,17 +147,12 @@ namespace OscDesk.Receiver
 
                 foreach (var declaration in DeclarationsOf(target.GetType()))
                 {
-                    changed |= Wire(receiver, target, declaration, definitionAddresses, declaredAddresses, report);
+                    changed |= Wire(receiver, target, declaration, declaredAddresses, report);
                 }
             }
 
             foreach (var binding in receiver.bindings)
             {
-                if (definitionAddresses != null && !definitionAddresses.Contains(binding.address))
-                {
-                    continue; // 定義にない行は A1 としてインスペクタが警告する
-                }
-
                 if (!declaredAddresses.Contains(binding.address) && binding.ListenerCount == 0)
                 {
                     report.Warnings.Add("行 " + binding.address + " (" + binding.kind + ") に登録する関数がありません。"
@@ -221,7 +169,7 @@ namespace OscDesk.Receiver
         }
 
         /// <summary>
-        /// インスペクタの「定義から配線」が対象にするオブジェクト: OscReceiver と同じ GameObject とその子の、宣言を持つ MonoBehaviour。
+        /// インスペクタの「[OscAddress] から行を追加して配線」が対象にするオブジェクト: OscReceiver と同じ GameObject とその子の、宣言を持つ MonoBehaviour。
         /// 子に別の OscReceiver があれば、その GameObject から下はその受け口のものとして含めない(親の行に二重に登録しないため)。
         /// </summary>
         public static List<Object> FindTargets(OscReceiver receiver)
@@ -270,8 +218,8 @@ namespace OscDesk.Receiver
             return true;
         }
 
-        private static bool Wire(OscReceiver receiver, Object target, Declaration declaration, HashSet<string> definitionAddresses,
-            HashSet<string> declaredAddresses, OscWiringReport report)
+        private static bool Wire(OscReceiver receiver, Object target, Declaration declaration, HashSet<string> declaredAddresses,
+            OscWiringReport report)
         {
             var method = declaration.Method;
             var label = target.GetType().Name + "." + method.Name;
@@ -288,12 +236,6 @@ namespace OscDesk.Receiver
             if (!CanRegister(method, out var kind, out var problem))
             {
                 report.Warnings.Add(label + " を " + address + " に登録できません: " + problem);
-                return false;
-            }
-
-            if (definitionAddresses != null && !definitionAddresses.Contains(address))
-            {
-                report.Warnings.Add(label + " の宣言したアドレス " + address + " は定義にありません(配線しません)。");
                 return false;
             }
 
@@ -316,7 +258,7 @@ namespace OscDesk.Receiver
             if (kinds.Count == 0)
             {
                 report.Warnings.Add(label + " の宣言したアドレス " + address + " の行がありません。"
-                    + "「定義にあって行が無いアドレスの行を追加」で行を作るか、行を手で足してください。");
+                    + "「[OscAddress] から行を追加して配線」で行を作るか、行を手で足してください。");
                 return false;
             }
 
@@ -495,26 +437,6 @@ namespace OscDesk.Receiver
             var result = declarations.ToArray();
             DeclarationsByType[type] = result;
             return result;
-        }
-
-        private static bool SameIds(IReadOnlyList<string> a, IReadOnlyList<string> b)
-        {
-            var left = a ?? Array.Empty<string>();
-            var right = b ?? Array.Empty<string>();
-            if (left.Count != right.Count)
-            {
-                return false;
-            }
-
-            for (var i = 0; i < left.Count; i++)
-            {
-                if (!string.Equals(left[i], right[i], StringComparison.Ordinal))
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private static void MarkChanged(OscReceiver receiver)

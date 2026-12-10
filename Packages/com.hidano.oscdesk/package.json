@@ -39,7 +39,7 @@
   "samples": [
     {
       "displayName": "Minimal Receiver",
-      "description": "A scene with one OscReceiver (listen 7090, reply 127.0.0.1:7091) and a matching OscDesk surface definition.",
+      "description": "A scene with one OscReceiver (listen 7090, reply 127.0.0.1:7091) with /sample/value (Float) and /sample/hello (Trigger) rows that OscDesk finds through OSCQuery.",
       "path": "Samples~/MinimalReceiver"
     }
   ]

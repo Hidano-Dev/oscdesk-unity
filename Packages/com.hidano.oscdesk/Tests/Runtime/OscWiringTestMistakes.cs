@@ -9,9 +9,6 @@ namespace OscDesk.Receiver.Tests
         [OscAddress("/app/volume")]
         public void VolumeAsInt(int value) { }
 
-        [OscAddress("/app/unknown")]
-        public void NotInDefinition() { }
-
         [OscAddress("/app/count")]
         private void NotPublic(int value) { }
 

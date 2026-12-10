@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- 撤去: サーフェス定義 JSON を前提にした機能(oscdesk の DESIGN.md D-184、HID-566)。OscDesk は D-175 でサーフェス定義と実行時の一覧(`keysFrom`)を撤去した。`OscReceiver.definitionFile`(インスペクタの「定義ファイル」)と、定義と比べる警告 A1・A5〜A7、「定義にあって行が無いアドレスの行を追加」「Record の行のフィールド id を定義に合わせる」「定義から配線」、`OscDefinitionReader`・`OscDefinitionRows`・`OscDefinitionParameter`・`OscDefinitionRecord`・`OscDefinitionRecordField`・`OscExpectedBinding`・`OscBindingAudit.AuditWithDefinition`、`OscReceiverWiring.WireFromDefinition`・`AddMissingRows`・`SyncRecordRows`、UI で管理する行の帳簿 `OscUiRowBook` / `OscUiRowBook<T>`、サンプルの `MinimalReceiver.surface.json`。`OscBindingAudit.Audit` は定義の引数を取らなくなった(`Audit(rows)`)。`OscReceiverWiring.WireListeners` は `expected` を取らなくなった
+- 追加: インスペクタの「[OscAddress] から行を追加して配線」と `OscReceiverWiring.WireFromDeclarations` / `AddDeclaredRows`。`[OscAddress]` の宣言のうち登録できるものについて、行の無いアドレスの行を引数の型で足し、宣言した関数を行のイベントへ登録する(定義 JSON の代わり。D-184)
 - 変更: `OscCodec.EncodeMessage` は C# の `bool` を `i` の 0/1 でなく OSC 1.0 の `T` / `F`(引数のバイトを持たない)で書く(oscdesk の DESIGN.md D-183、HID-494)。エコーは今までどおり 0/1 の `int` で返す(`OscDispatcher.NormalizeForEcho`、D-172)ので、ブリッジへ届くバイト列は変わらない。`OscCodec` に bool を直接渡しているコードは、型タグが `i` から `T` / `F` に変わる。見本の写し `osc-binary-samples.json` の `messages` に `T` / `F` の見本が入った
 - 撤去: 受信の途絶から再送を推測する窓 `OscResendWindow` / `OscResendWindowReason` / `OscResendWindowClose`(oscdesk の DESIGN.md D-182、HID-565)。その再送はブリッジから無くなり(D-175)、保持値は同期の合図の間に届く。トリガ待ちのアプリは `onSyncBegan` / `onSyncEnded` の間に届いた値を同期として扱う(oscdesk の `docs/UNITY_PROTOCOL.md`「トリガ待ちのアプリでの同期の扱い」)。公開前に足して公開前に外したもの
 - 追加: MIT ライセンス(`LICENSE.md`、`package.json` の `license`。oscdesk の DESIGN.md D-180、HID-562)。`package.json` の `repository` を oscdesk-unity に直した
