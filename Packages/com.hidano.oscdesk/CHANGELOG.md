@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- 変更: `OscCodec.EncodeMessage` は C# の `bool` を `i` の 0/1 でなく OSC 1.0 の `T` / `F`(引数のバイトを持たない)で書く(oscdesk の DESIGN.md D-183、HID-494)。エコーは今までどおり 0/1 の `int` で返す(`OscDispatcher.NormalizeForEcho`、D-172)ので、ブリッジへ届くバイト列は変わらない。`OscCodec` に bool を直接渡しているコードは、型タグが `i` から `T` / `F` に変わる。見本の写し `osc-binary-samples.json` の `messages` に `T` / `F` の見本が入った
 - 撤去: 受信の途絶から再送を推測する窓 `OscResendWindow` / `OscResendWindowReason` / `OscResendWindowClose`(oscdesk の DESIGN.md D-182、HID-565)。その再送はブリッジから無くなり(D-175)、保持値は同期の合図の間に届く。トリガ待ちのアプリは `onSyncBegan` / `onSyncEnded` の間に届いた値を同期として扱う(oscdesk の `docs/UNITY_PROTOCOL.md`「トリガ待ちのアプリでの同期の扱い」)。公開前に足して公開前に外したもの
 - 追加: MIT ライセンス(`LICENSE.md`、`package.json` の `license`。oscdesk の DESIGN.md D-180、HID-562)。`package.json` の `repository` を oscdesk-unity に直した
 - 追加: OSCQuery のサーバー(DESIGN.md D-164、HID-490)。`OscReceiver` が Registry の登録を OSCQuery の名前空間として HTTP / WebSocket(`TcpListener` で自前。`PATH_ADDED` / `PATH_REMOVED` / `PATH_CHANGED`)で公開し、mDNS(`_oscjson._tcp`、5353 を `ReuseAddress` で共有)で告知する(`Serve Osc Query`・`Osc Query Port`・`Advertise Mdns`・`Osc Query Name`)。中核に `OscQueryTree`(名前空間の木と差分)・`OscQueryHostInfo`・`OscHttp` / `OscWebSocket` / `OscQueryCommand`・`OscMdns` / `OscMdnsService`・`OscQueryServer`・`OscQueryJson`

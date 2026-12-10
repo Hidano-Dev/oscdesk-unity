@@ -144,9 +144,12 @@ namespace OscDesk.Receiver.Tests
 
         private static object ToValue(Dictionary<string, object> arg)
         {
-            var value = arg["value"];
+            // T / F は引数のバイトを持たないので、見本でも value を持たない(D-183)
+            arg.TryGetValue("value", out var value);
             switch ((string)arg["type"])
             {
+                case "T": return true;
+                case "F": return false;
                 case "i": return checked((int)(double)value);
                 case "f": return (float)(double)value;
                 case "s": return (string)value;
