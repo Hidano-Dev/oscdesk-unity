@@ -35,7 +35,7 @@ namespace OscDesk.Receiver
         public IReadOnlyList<string> FieldIds => fieldIds ?? NoIds;
 
         /// <summary>
-        /// Record の行が [s:行 ID, s:名前, フィールド…] を受けるか(keysFrom.source "ui" のレコード、HID-323)。
+        /// Record の行が [s:行 ID, s:名前, フィールド…] を受けるか(送り手が不変の行 ID を付けるレコード、HID-323)。
         /// Record 以外では使わない。
         /// </summary>
         public bool RecordRowIds { get; }

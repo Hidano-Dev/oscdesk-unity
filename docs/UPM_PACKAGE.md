@@ -15,10 +15,10 @@
 | `Runtime/` | asmdef `OscDesk.Receiver.Runtime`(`OscReceiver`) |
 | `Editor/` | asmdef `OscDesk.Receiver.Editor`(インスペクタ拡張) |
 | `Tests/Editor/` | asmdef `OscDesk.Receiver.Tests` と、oscdesk の `protocol/osc-binary-samples.json` の写し |
-| `Samples~/MinimalReceiver/` | 最小の受け口シーンと、それに合うサーフェス定義 |
+| `Samples~/MinimalReceiver/` | 最小の受け口シーン |
 | `README.md` / `CHANGELOG.md` | 導入・構成・版と契約の対応 / 版ごとの変更 |
 
-`scripts/check_package.py`(Unity CI の最初の段)が、見本の写しが oscdesk の `protocol/` の原本と同じこと、すべてのファイルとフォルダに `.meta` があること(`Samples~` の下のフォルダを除く)、`package.json` の版が CHANGELOG の先頭の版と同じことを確かめる。サンプルの定義が OscDesk に受理されることは、OscDesk で読み込んで確かめる(oscdesk の `docs/VERIFICATION.md` の HID-354 の手順 3)。
+`scripts/check_package.py`(Unity CI の最初の段)が、見本の写しが oscdesk の `protocol/` の原本と同じこと、すべてのファイルとフォルダに `.meta` があること(`Samples~` の下のフォルダを除く)、`package.json` の版が CHANGELOG の先頭の版と同じことを確かめる。サンプルの行が OscDesk のパレットに出て操作できることは、下の「毎回」の手順 6 で確かめる。
 
 ## 版の付け方
 
@@ -55,7 +55,7 @@
    ```
 
 5. タグを打つ(公開した版を後から追えるように。git の URL で版を固定する利用側の `#<タグ>` にもなる): `git tag com.hidano.oscdesk/v<版>` → `git push origin com.hidano.oscdesk/v<版>`
-6. 確かめる: `npm view com.hidano.oscdesk versions` に版が出る。空の Unity 6000.0 プロジェクトに README の「導入」のとおりスコープ付きレジストリと依存を足し、`OscReceiver` を置いて再生し、OscDesk(oscdesk の `start-oscdesk.bat`、mock-unity なし)の画面で到達性が「接続中」になり、サンプルの定義を読み込んで操作した値が Console に出ることを確かめる(oscdesk の `docs/VERIFICATION.md` の HID-354)
+6. 確かめる: `npm view com.hidano.oscdesk versions` に版が出る。空の Unity 6000.0 プロジェクトに README の「導入」のとおりスコープ付きレジストリと依存を足し、サンプル `Minimal Receiver` を取り込んで再生し、OscDesk(oscdesk の `start-oscdesk.bat`、mock-unity なし)の画面で到達性が「接続中」になり、OSCQuery のパレットから置いた `/sample/value` と `/sample/hello` の操作が Console に出ることを確かめる(oscdesk の `docs/VERIFICATION.md` の HID-354)
 
 ## 利用側の更新
 

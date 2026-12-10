@@ -41,17 +41,17 @@ namespace OscDesk.Receiver
             [Tooltip("Record の行で、先頭のキーを除いた引数を受けるイベント。void F(OscRecord) を Dynamic で登録する。")]
             public RecordEvent onRecord = new RecordEvent();
 
-            [Tooltip("Record の行のフィールド id(定義の fields の宣言順)。OscRecord.GetInt(\"slot\") のような id での取り出しに使う。"
+            [Tooltip("Record の行のフィールド id(キーの後に並ぶ引数の順)。OscRecord.GetInt(\"slot\") のような id での取り出しに使う。"
                 + "設定すると、数が合わない受信ではイベントを呼ばない。空ならフィールドの数を検査せず、番号でだけ取り出せる。")]
             public List<string> recordFields = new List<string>();
 
-            [Tooltip("Record の行で、受信が [s:行 ID, s:名前, フィールド…] の形か。キーの一覧を OscDesk の UI で管理するレコード"
-                + "(keysFrom.source ui)はオンにする。オンなら OscRecord.Id に不変の行 ID、Key に名前が入り、名前の変更は同じ Id で届く。"
+            [Tooltip("Record の行で、受信が [s:行 ID, s:名前, フィールド…] の形か。送り手が不変の行 ID を付けて送るレコードでは"
+                + "オンにする。オンなら OscRecord.Id に不変の行 ID、Key に名前が入り、名前の変更は同じ Id で届く。"
                 + "オフなら先頭の s がキーで、Id と Key は同じ。")]
             public bool recordRowIds;
 
             [Tooltip("Strings の行で、s の引数の並び(0 個以上)を受けるイベント。void F(string[]) を Dynamic で登録する。"
-                + "UI で管理するキーの一覧(keysFrom.source ui)を受ける口で、全部消したときは空の配列で呼ぶ。")]
+                + "パッドの表の行の一覧(keysAddress。行のキーを s で並べる)などを受ける口で、引数 0 個なら空の配列で呼ぶ。")]
             public StringsEvent onStrings = new StringsEvent();
 
             public int ListenerCount
@@ -91,9 +91,6 @@ namespace OscDesk.Receiver
         [Tooltip("アドレス → 型 → UnityEvent の対応表。受信したアドレスと完全一致する行のイベントを呼ぶ。"
             + "受信したアドレスが OSC 1.0 のパターン(* ? [...] {a,b})なら、一致した行をすべて呼ぶ。")]
         public List<Binding> bindings = new List<Binding>();
-
-        [Tooltip("OscDesk のサーフェス定義 JSON(.json)。インスペクタでの警告と行の作成に使うだけで、実行時の動作には関与しない。")]
-        [HideInInspector] public TextAsset definitionFile; // カスタムインスペクタが描画する
 
         // 旧名 logUnhandled は「行の無いアドレス」も含めて出していた。意味を不一致と読めないデータに絞って名前を変え、
         // 既存のシーン・プレハブの値はそのまま引き継ぐ(D-102)
@@ -343,7 +340,7 @@ namespace OscDesk.Receiver
 
             dispatcher = new OscDispatcher(rows);
             warnings.ResetReported(); // 対応表が変わったので、行の無いアドレスの「出した」印を消す(D-102)
-            foreach (var warning in OscBindingAudit.Audit(null, rows))
+            foreach (var warning in OscBindingAudit.Audit(rows))
             {
                 Debug.LogWarning("OscReceiver " + warning.Code + ": " + warning.Message, this);
             }

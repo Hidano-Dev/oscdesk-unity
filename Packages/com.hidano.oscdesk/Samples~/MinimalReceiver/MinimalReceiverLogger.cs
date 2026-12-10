@@ -7,7 +7,7 @@ namespace OscDesk.Receiver.Samples
     public sealed class MinimalReceiverLogger : MonoBehaviour
     {
         // /sample/value の Float の行に Dynamic float で登録する。
-        // シーンには登録済み。属性は、行を消したときにインスペクタの「定義から配線」で登録し直せるようにするための宣言(D-100)
+        // シーンには登録済み。属性は、行を消したときにインスペクタの「[OscAddress] から行を追加して配線」で作り直せるようにするための宣言(D-100)
         [OscAddress("/sample/value")]
         public void OnValue(float value)
         {
