@@ -172,7 +172,7 @@ Package Manager の本パッケージの **Samples** から **Minimal Receiver**
 
 | パッケージの版 | 対応する Unity との契約 | ブリッジ |
 |---|---|---|
-| 1.0.0 | `docs/UNITY_PROTOCOL.md` の D-096 時点(`/sys/ping`・`/sys/pong`、同一アドレスへのエコー、UI で管理する行の `[s:ID, s:Name, ...]`(D-087)、自前の UDP / OSC(D-095)) | oscdesk の `main`(HID-354 以降) |
+| 1.0.0 | `docs/UNITY_PROTOCOL.md` の D-184 時点(`/sys/ping` → `/sys/pong ,is seq bootId`、同一アドレスへのエコー(bool は `i` の 0/1)、同期の合図 `/sys/sync/begin` / `/sys/sync/end`、OSCQuery の名前空間と mDNS、`/sys/ignored`・`/sys/failed`、自前の UDP / OSC(D-095・D-183)) | oscdesk の `main`(HID-566 以降) |
 
 契約の変更点と移行の手順は `docs/UNITY_PROTOCOL.md` の「互換性ノート」に、版ごとの変更は [CHANGELOG.md](CHANGELOG.md) に記録します。
 
