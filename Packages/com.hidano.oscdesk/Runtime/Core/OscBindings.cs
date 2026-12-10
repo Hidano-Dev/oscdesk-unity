@@ -415,7 +415,10 @@ namespace OscDesk.Receiver
             return "引数の型が合いません";
         }
 
-        /// <summary>受信値をそのまま返すためのエコー用正規化。bool は i の 0/1 にする(T/F タグを使わない)。</summary>
+        /// <summary>
+        /// 受信値をそのまま返すためのエコー用正規化。bool は i の 0/1 にする(コーデックは bool を T / F で書くが、
+        /// エコーは 0/1 で返す。ブリッジは T のトグルに限って 0/1 も T / F と同じ値として読む。D-172・D-183)。
+        /// </summary>
         public static object NormalizeForEcho(object value)
         {
             if (value is bool flag)

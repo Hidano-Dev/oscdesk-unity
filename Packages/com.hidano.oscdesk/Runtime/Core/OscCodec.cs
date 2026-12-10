@@ -87,8 +87,9 @@ namespace OscDesk.Receiver
         }
 
         /// <summary>
-        /// メッセージ 1 件をエンコードする。引数は int → i、float → f、string → s(UTF-8)、byte[] → b、bool → i の 0/1
-        /// (T / F タグは使わない。UNITY_PROTOCOL §2「型」)。それ以外の型と、NUL を含む文字列は ArgumentException。
+        /// メッセージ 1 件をエンコードする。引数は int → i、float → f、string → s(UTF-8)、byte[] → b、bool → T / F
+        /// (引数のバイトを持たない。D-183)。エコーは書く前に bool を i の 0/1 に直す(OscDispatcher.NormalizeForEcho。D-172)。
+        /// それ以外の型と、NUL を含む文字列は ArgumentException。
         /// </summary>
         public static byte[] EncodeMessage(string address, IReadOnlyList<object> args)
         {
@@ -113,7 +114,7 @@ namespace OscDesk.Receiver
                 switch (value)
                 {
                     case int i: WriteInt(buffer, i); break;
-                    case bool b: WriteInt(buffer, b ? 1 : 0); break;
+                    case bool _: break; // T / F は型タグだけで、引数のバイトを持たない
                     case float f: WriteInt(buffer, new FloatBits { Float = f }.Int); break;
                     case string s: WriteString(buffer, s); break;
                     case byte[] blob:
@@ -162,9 +163,8 @@ namespace OscDesk.Receiver
         {
             switch (value)
             {
-                case int _:
-                case bool _:
-                    return 'i';
+                case int _: return 'i';
+                case bool flag: return flag ? 'T' : 'F';
                 case float _: return 'f';
                 case string _: return 's';
                 case byte[] _: return 'b';

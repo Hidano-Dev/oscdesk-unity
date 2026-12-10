@@ -50,8 +50,27 @@ namespace OscDesk.Receiver.Tests
 
             Assert.That(messages, Has.Count.EqualTo(1));
             Assert.That(messages[0].Address, Is.EqualTo("/demo/all"));
-            // bool は i の 0/1 で送る(T / F タグは使わない)
-            Assert.That(messages[0].Values, Is.EqualTo(new object[] { 3, 0.5f, "メンバーA", blob, 1, 0 }));
+            // bool は T / F で書き、bool として読み戻す(D-183)
+            Assert.That(messages[0].Values, Is.EqualTo(new object[] { 3, 0.5f, "メンバーA", blob, true, false }));
+        }
+
+        [Test]
+        public void EncodeWritesBoolAsTrueFalseTagsWithoutArgumentBytes()
+        {
+            var bytes = OscCodec.EncodeMessage("/a", new object[] { true, false, 7 });
+
+            // 引数のバイトは i の 7 だけ(T / F は引数のバイトを持たない)
+            Assert.That(bytes, Is.EqualTo(Message("/a", ",TFi", Int(7))));
+        }
+
+        [Test]
+        public void EchoStillWritesBoolAsIntZeroOne()
+        {
+            // エコーは D-172 のまま、bool を 0/1 の int に直してから書く
+            var echoed = new object[] { OscDispatcher.NormalizeForEcho(true), OscDispatcher.NormalizeForEcho(false) };
+            var messages = Decode(OscCodec.EncodeMessage("/a", echoed));
+
+            Assert.That(messages[0].Values, Is.EqualTo(new object[] { 1, 0 }));
         }
 
         [Test]

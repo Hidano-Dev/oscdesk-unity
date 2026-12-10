@@ -1,5 +1,5 @@
 {
-  "description": "OSC 1.0 のバイト列の見本(HID-353、DESIGN.md D-095)。messages と bundles は TS の osc-codec(tests: packages/osc-codec/src/osc-binary-samples.test.ts)と Unity の受け口(OscSurface の EditMode テスト OscBinarySamplesTests)の双方が、packet をエンコードすると hex になり、hex をデコードすると packet になることを確かめる。receiverDecode は Unity の受け口だけが見る(ブリッジが送らない形の受け方)。hex は 1 データグラムの全バイト。b の value は 16 進。timeTag は seconds と fractions(即時は 0 と 1)。",
+  "description": "OSC 1.0 のバイト列の見本(HID-353、DESIGN.md D-095)。messages と bundles は TS の osc-codec(tests: packages/osc-codec/src/osc-binary-samples.test.ts)と Unity の受け口(oscdesk-unity の EditMode テスト OscBinarySamplesTests が写しを読む。D-136)の双方が、packet をエンコードすると hex になり、hex をデコードすると packet になることを確かめる。receiverDecode は Unity の受け口だけが見る(ブリッジが送らない形の受け方)。hex は 1 データグラムの全バイト。b の value は 16 進。T と F は引数のバイトを持たないので value を持たない(受け口は bool の true / false として読み書きする。D-183)。timeTag は seconds と fractions(即時は 0 と 1)。",
   "messages": [
     {
       "name": "ping (i)",
@@ -150,6 +150,37 @@
         ]
       },
       "hex": "2f64656d6f2f626c6f6200002c620000000000050102030405000000"
+    },
+    {
+      "name": "T toggle (no argument bytes)",
+      "packet": {
+        "address": "/demo/on",
+        "args": [
+          {
+            "type": "T"
+          }
+        ]
+      },
+      "hex": "2f64656d6f2f6f6e000000002c540000"
+    },
+    {
+      "name": "T and F between other arguments",
+      "packet": {
+        "address": "/demo/flag",
+        "args": [
+          {
+            "type": "T"
+          },
+          {
+            "type": "F"
+          },
+          {
+            "type": "i",
+            "value": 7
+          }
+        ]
+      },
+      "hex": "2f64656d6f2f666c616700002c5446690000000000000007"
     }
   ],
   "bundles": [
